@@ -1,0 +1,59 @@
+name: Sondeo
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      objetivo:
+        description: "URL a probar (para pruebas; por defecto, el sitio real)"
+        required: false
+        default: "https://boyu.online"
+      publicar:
+        description: "Escribir, comprometer y publicar el resultado"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: sondeo
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  sondear:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sondear y, si hace falta, publicar
+        id: sondeo
+        env:
+          OBJETIVO: ${{ inputs.objetivo || 'https://boyu.online' }}
+          PUBLICAR: ${{ inputs.publicar }}
+        run: node scripts/sondeo-cli.mjs
+
+      - uses: actions/configure-pages@v5
+        if: steps.sondeo.outputs.cambio == 'true'
+
+      - name: Preparar el artefacto de Pages
+        if: steps.sondeo.outputs.cambio == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publicar en Pages
+        if: steps.sondeo.outputs.cambio == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4
