@@ -33,9 +33,8 @@ permissions:
 jobs:
   programar:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      cambio: ${{ steps.mantenimiento.outputs.cambio }}
     steps:
       - uses: actions/checkout@v4
 
@@ -61,7 +60,26 @@ jobs:
         with:
           path: public
 
+  # En su propio job: en el mismo job, deploy-pages busca el artefacto antes de que GitHub lo registre y falla con
+  # «No artifacts named "github-pages"» (corrida 49777538645). El segundo intento cubre una falla pasajera de Pages.
+  publicar:
+    needs: programar
+    if: needs.programar.outputs.cambio == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.segundo.outputs.page_url }}
+    steps:
       - name: Publicar en Pages
-        if: steps.mantenimiento.outputs.cambio == 'true'
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Esperar antes del segundo intento
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Publicar en Pages, segundo intento
+        if: steps.deployment.outcome == 'failure'
+        id: segundo
         uses: actions/deploy-pages@v4
