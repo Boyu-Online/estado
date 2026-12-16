@@ -1,0 +1,67 @@
+name: Programar mantenimiento
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "programar o cancelar"
+        required: true
+        default: "programar"
+        type: choice
+        options:
+          - programar
+          - cancelar
+      inicio:
+        description: "Inicio, \"AAAA-MM-DD HH:mm\" en hora de Ciudad de México (sólo para programar)"
+        required: false
+      fin:
+        description: "Fin, \"AAAA-MM-DD HH:mm\" en hora de Ciudad de México (sólo para programar)"
+        required: false
+      nota:
+        description: "Nota opcional que se muestra en la página durante la ventana"
+        required: false
+
+concurrency:
+  group: mantenimiento
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  programar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Programar o cancelar la ventana
+        id: mantenimiento
+        env:
+          ACCION: ${{ inputs.accion }}
+          INICIO: ${{ inputs.inicio }}
+          FIN: ${{ inputs.fin }}
+          NOTA: ${{ inputs.nota }}
+        run: node scripts/mantenimiento-cli.mjs
+
+      - uses: actions/configure-pages@v5
+        if: steps.mantenimiento.outputs.cambio == 'true'
+
+      - name: Preparar el artefacto de Pages
+        if: steps.mantenimiento.outputs.cambio == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publicar en Pages
+        if: steps.mantenimiento.outputs.cambio == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4
