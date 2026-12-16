@@ -23,7 +23,7 @@ const CLASE_POR_ESTADO = {
 export function pagina(estado, ahora = new Date()) {
   const textoEstado = TEXTO_POR_ESTADO[estado.estado] ?? estado.estado;
   const claseEstado = CLASE_POR_ESTADO[estado.estado] ?? "desconocido";
-  const horaDesde = formatearHoraMx(estado.desde);
+  const desde = formatearMomentoMx(estado.desde, ahora);
   const haceTexto = formatearHaceTiempo(estado.revisado, ahora);
 
   const notaMantenimiento =
@@ -33,7 +33,7 @@ export function pagina(estado, ahora = new Date()) {
 
   const hastaMantenimiento =
     estado.estado === "mantenimiento" && estado.mantenimiento
-      ? ` hasta las ${formatearHoraMx(estado.mantenimiento.fin)}`
+      ? ` hasta ${formatearMomentoMx(estado.mantenimiento.fin, ahora)}`
       : "";
 
   return `<!doctype html>
@@ -55,12 +55,26 @@ export function pagina(estado, ahora = new Date()) {
 </style>
 </head>
 <body>
-<p class="estado ${claseEstado}">Boyú está ${textoEstado} desde las ${horaDesde} (hora de Ciudad de México)${hastaMantenimiento}.</p>
+<p class="estado ${claseEstado}">Boyú está ${textoEstado} desde ${desde} (hora de Ciudad de México)${hastaMantenimiento}.</p>
 ${notaMantenimiento}
 <p class="revisado">Revisado ${haceTexto}.</p>
 </body>
 </html>
 `;
+}
+
+/**
+ * «las 7:12» si es el mismo día que `ahora` en Ciudad de México; si no, «el 9 de diciembre a las 12:25».
+ * Sin la fecha, un estado que empezó otro día se lee como de hoy.
+ * @param {string} iso
+ * @param {Date} ahora
+ * @returns {string}
+ */
+function formatearMomentoMx(iso, ahora) {
+  const dia = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "long" });
+  const hora = `las ${formatearHoraMx(iso)}`;
+  const fecha = dia.format(new Date(iso));
+  return fecha === dia.format(ahora) ? hora : `el ${fecha} a ${hora}`;
 }
 
 /**
