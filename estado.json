@@ -2,9 +2,5 @@
   "estado": "mantenimiento",
   "desde": "2026-12-24T12:26:53.049Z",
   "revisado": "2026-12-24T12:26:53.049Z",
-  "mantenimiento": {
-    "inicio": "2026-12-24T12:26:00.000Z",
-    "fin": "2026-12-24T12:36:00.000Z",
-    "nota": null
-  }
+  "mantenimiento": null
 }
